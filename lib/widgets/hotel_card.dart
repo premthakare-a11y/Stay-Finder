@@ -25,21 +25,24 @@ class _HotelCardState extends State<HotelCard> {
   @override
   Widget build(BuildContext context) {
     final hotel = widget.hotel;
+    final primaryColor = Theme.of(context).colorScheme.primary;
 
     return GestureDetector(
       onTap: widget.onTap,
       child: Card(
         color: Colors.white,
-        elevation: 2,
+        elevation: 1.5,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Hotel image carousel
             SizedBox(
-              height: 180,
+              height: 190,
               width: double.infinity,
               child: Stack(
                 children: [
@@ -65,7 +68,7 @@ class _HotelCardState extends State<HotelCard> {
                             return Image.asset(
                               hotel.images[index],
                               width: double.infinity,
-                              height: 180,
+                              height: 190,
                               fit: BoxFit.cover,
                               errorBuilder:
                                   (context, error, stackTrace) {
@@ -85,8 +88,10 @@ class _HotelCardState extends State<HotelCard> {
                   Positioned(
                     top: 12,
                     right: 12,
-                    child: CircleAvatar(
-                      backgroundColor: Colors.white,
+                    child: Material(
+                      color: Colors.white,
+                      shape: const CircleBorder(),
+                      elevation: 2,
                       child: IconButton(
                         onPressed: widget.onFavoriteTap,
                         icon: Icon(
@@ -95,13 +100,13 @@ class _HotelCardState extends State<HotelCard> {
                               : Icons.favorite_border,
                           color: hotel.isFavorite
                               ? Colors.red
-                              : Colors.black,
+                              : Colors.black87,
                         ),
                       ),
                     ),
                   ),
 
-                  // Image page indicators
+                  // Carousel indicators
                   if (hotel.images.length > 1)
                     Positioned(
                       bottom: 12,
@@ -129,7 +134,7 @@ class _HotelCardState extends State<HotelCard> {
                               decoration: BoxDecoration(
                                 color: isSelected
                                     ? Colors.white
-                                    : Colors.white54,
+                                    : Colors.white70,
                                 borderRadius:
                                     BorderRadius.circular(10),
                               ),
@@ -144,18 +149,60 @@ class _HotelCardState extends State<HotelCard> {
 
             // Hotel information
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    hotel.name,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  // Hotel name and rating
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          hotel.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF202124),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF5E5),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star,
+                              color: Colors.orange,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              hotel.rating.toString(),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+
+                  const SizedBox(height: 10),
+
+                  // Location
                   Row(
                     children: [
                       const Icon(
@@ -163,36 +210,70 @@ class _HotelCardState extends State<HotelCard> {
                         size: 17,
                         color: Colors.grey,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: 5),
                       Expanded(
                         child: Text(
                           hotel.location,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.grey,
+                            fontSize: 13,
                           ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.star,
-                        size: 18,
-                        color: Colors.orange,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        hotel.rating.toString(),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     ],
                   ),
+
+                  const SizedBox(height: 14),
+
+                  Divider(
+                    height: 1,
+                    color: Colors.grey.shade200,
+                  ),
+
                   const SizedBox(height: 12),
-                  Text(
-                    '₹${hotel.pricePerNight} / night',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+
+                  // Price
+                  Row(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '₹${hotel.pricePerNight}',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                          color: primaryColor,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 2),
+                        child: Text(
+                          '/ night',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'View details',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: primaryColor,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        size: 11,
+                        color: primaryColor,
+                      ),
+                    ],
                   ),
                 ],
               ),
