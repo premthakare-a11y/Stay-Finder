@@ -12,6 +12,8 @@ final List<Hotel> hotelList = [
         'Enjoy elegant rooms, excellent dining, and premium hospitality.',
     images: [
       'assets/images/hotel3.jpg',
+      'assets/images/hotel2.jpg',
+      'assets/images/hotel1.jpg',
     ],
     amenities: [
       'Free Wi-Fi',
@@ -33,6 +35,8 @@ final List<Hotel> hotelList = [
         'nature, scenic views, and peaceful surroundings.',
     images: [
       'assets/images/hotel1.jpg',
+      'assets/images/hotel3.jpg',
+      'assets/images/hotel2.jpg',
     ],
     amenities: ['Free Wi-Fi', 'Swimming Pool', 'Spa', 'Restaurant', 'Parking'],
   ),
@@ -47,6 +51,8 @@ final List<Hotel> hotelList = [
         'friendly service, and easy access to the beach.',
     images: [
       'assets/images/hotel2.jpg',
+      'assets/images/hotel1.jpg',
+      'assets/images/hotel3.jpg',
     ],
     amenities: [
       'Free Wi-Fi',
