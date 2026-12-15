@@ -150,9 +150,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'StayFinder',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Find your perfect stay',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            ),
+            Text(
+              'Discover comfortable hotels for your next trip.',
+              style: TextStyle(fontSize: 11, color: Colors.grey),
+            ),
+          ],
         ),
         actions: [
           IconButton(
@@ -164,25 +174,17 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // Fixed search and filter area.
+            // This remains visible while the hotel list scrolls.
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Find your perfect stay',
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Discover comfortable hotels for your next trip.',
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                  const SizedBox(height: 18),
                   SearchBarWidget(onSearchChanged: onSearchChanged),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   FilterSection(
                     selectedFilter: selectedFilter,
+                    selectedSort: selectedSort,
                     onFilterChanged: (value) {
                       setState(() {
                         selectedFilter = value;
@@ -201,6 +203,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
+
+            // Only the hotel list scrolls.
             Expanded(
               child: isLoading
                   ? const Center(child: CircularProgressIndicator())
@@ -243,21 +247,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(fontSize: 16, color: Colors.grey),
                       ),
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: displayedHotels.length,
-                      itemBuilder: (context, index) {
-                        final hotel = displayedHotels[index];
+                  : ScrollConfiguration(
+                      behavior: const MaterialScrollBehavior().copyWith(
+                        overscroll: false,
+                      ),
+                      child: ListView.builder(
+                        physics: const ClampingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: displayedHotels.length,
+                        itemBuilder: (context, index) {
+                          final hotel = displayedHotels[index];
 
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: HotelCard(
-                            hotel: hotel,
-                            onTap: () => openHotelDetails(hotel),
-                            onFavoriteTap: () => toggleFavorite(hotel),
-                          ),
-                        );
-                      },
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: HotelCard(
+                              hotel: hotel,
+                              onTap: () => openHotelDetails(hotel),
+                              onFavoriteTap: () => toggleFavorite(hotel),
+                            ),
+                          );
+                        },
+                      ),
                     ),
             ),
           ],
