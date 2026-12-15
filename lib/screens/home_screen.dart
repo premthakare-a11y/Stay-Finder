@@ -1,8 +1,9 @@
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../data/hotel_data.dart';
 import '../models/hotel.dart';
+import '../services/hotel_api_service.dart';
 import '../widgets/filter_section.dart';
 import '../widgets/hotel_card.dart';
 import '../widgets/search_bar_widget.dart';
@@ -16,62 +17,136 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final HotelApiService _hotelApiService = HotelApiService();
+
   String searchQuery = '';
   String selectedFilter = 'All Hotels';
   String selectedSort = '';
   int selectedBottomIndex = 0;
 
-  List<Hotel> get filteredHotels {
-    List<Hotel> hotels = hotelList.where((hotel) {
-      final matchesSearch =
-          hotel.name.toLowerCase().contains(searchQuery.toLowerCase()) ||
-          hotel.location.toLowerCase().contains(searchQuery.toLowerCase());
+  List<Hotel> hotels = [];
 
-      bool matchesFilter = true;
+  bool isLoading = true;
+  String? errorMessage;
 
-      if (selectedFilter == 'Top Rated') {
-        matchesFilter = hotel.rating >= 4.7;
-      } else if (selectedFilter == 'Budget') {
-        matchesFilter = hotel.pricePerNight <= 4000;
-      }
+  Timer? _searchDebounce;
+  int _requestId = 0;
 
-      final matchesFavorite =
-          selectedBottomIndex != 1 || hotel.isFavorite;
+  // Keep favourite IDs locally so they survive API refreshes.
+  final Set<String> favoriteHotelIds = {};
 
-      return matchesSearch && matchesFilter && matchesFavorite;
-    }).toList();
+  @override
+  void initState() {
+    super.initState();
+    fetchHotels();
+  }
 
-    if (selectedSort == 'Low to High') {
-      hotels.sort(
-        (a, b) => a.pricePerNight.compareTo(b.pricePerNight),
-      );
-    } else if (selectedSort == 'High to Low') {
-      hotels.sort(
-        (a, b) => b.pricePerNight.compareTo(a.pricePerNight),
-      );
+  // Convert UI filter names into backend filter values.
+  String? get apiFilter {
+    if (selectedFilter == 'Top Rated') {
+      return 'top_rated';
+    } else if (selectedFilter == 'Budget') {
+      return 'budget';
     }
 
-    return hotels;
+    return null;
+  }
+
+  // Convert UI sorting names into backend sorting values.
+  String? get apiSort {
+    if (selectedSort == 'Low to High') {
+      return 'price_asc';
+    } else if (selectedSort == 'High to Low') {
+      return 'price_desc';
+    }
+
+    return null;
+  }
+
+  // Fetch hotel data from FastAPI.
+  Future<void> fetchHotels() async {
+    final currentRequestId = ++_requestId;
+
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final fetchedHotels = await _hotelApiService.getHotels(
+        search: searchQuery,
+        filter: apiFilter,
+        sortBy: apiSort,
+      );
+
+      if (!mounted || currentRequestId != _requestId) {
+        return;
+      }
+
+      // Restore locally stored favourite states.
+      for (final hotel in fetchedHotels) {
+        hotel.isFavorite = favoriteHotelIds.contains(hotel.id);
+      }
+
+      setState(() {
+        hotels = fetchedHotels;
+        isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted || currentRequestId != _requestId) {
+        return;
+      }
+
+      setState(() {
+        errorMessage = e.toString();
+        isLoading = false;
+      });
+    }
+  }
+
+  // Delay search requests slightly to avoid sending a request
+  // for every character typed.
+  void onSearchChanged(String value) {
+    searchQuery = value;
+
+    _searchDebounce?.cancel();
+
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      fetchHotels();
+    });
   }
 
   void toggleFavorite(Hotel hotel) {
     setState(() {
       hotel.isFavorite = !hotel.isFavorite;
+
+      if (hotel.isFavorite) {
+        favoriteHotelIds.add(hotel.id);
+      } else {
+        favoriteHotelIds.remove(hotel.id);
+      }
     });
   }
 
   void openHotelDetails(Hotel hotel) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => HotelDetailsScreen(hotel: hotel),
-      ),
+      MaterialPageRoute(builder: (context) => HotelDetailsScreen(hotel: hotel)),
     );
   }
 
   @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final hotels = filteredHotels;
+    // Show only favourite hotels when Favorites is selected.
+    final displayedHotels = selectedBottomIndex == 1
+        ? hotels.where((hotel) => hotel.isFavorite).toList()
+        : hotels;
 
     return Scaffold(
       appBar: AppBar(
@@ -96,10 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   const Text(
                     'Find your perfect stay',
-                    style: TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   const Text(
@@ -107,13 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(color: Colors.grey),
                   ),
                   const SizedBox(height: 18),
-                  SearchBarWidget(
-                    onSearchChanged: (value) {
-                      setState(() {
-                        searchQuery = value;
-                      });
-                    },
-                  ),
+                  SearchBarWidget(onSearchChanged: onSearchChanged),
                   const SizedBox(height: 20),
                   FilterSection(
                     selectedFilter: selectedFilter,
@@ -121,42 +187,74 @@ class _HomeScreenState extends State<HomeScreen> {
                       setState(() {
                         selectedFilter = value;
                       });
+
+                      fetchHotels();
                     },
                     onSortChanged: (value) {
                       setState(() {
                         selectedSort = value;
                       });
+
+                      fetchHotels();
                     },
                   ),
                 ],
               ),
             ),
             Expanded(
-              child: hotels.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No hotels found.',
-                        style: TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey,
+              child: isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : errorMessage != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              size: 40,
+                              color: Colors.red,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Unable to load hotels.',
+                              style: TextStyle(fontSize: 16),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: fetchHotels,
+                              child: const Text('Retry'),
+                            ),
+                          ],
                         ),
                       ),
                     )
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
+                  : displayedHotels.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No hotels found.',
+                        style: TextStyle(fontSize: 16, color: Colors.grey),
                       ),
-                      itemCount: hotels.length,
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: displayedHotels.length,
                       itemBuilder: (context, index) {
-                        final hotel = hotels[index];
+                        final hotel = displayedHotels[index];
 
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 16),
                           child: HotelCard(
                             hotel: hotel,
                             onTap: () => openHotelDetails(hotel),
-                            onFavoriteTap: () =>
-                                toggleFavorite(hotel),
+                            onFavoriteTap: () => toggleFavorite(hotel),
                           ),
                         );
                       },
