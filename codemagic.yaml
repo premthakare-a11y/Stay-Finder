@@ -1,0 +1,24 @@
+workflows:
+  ios-simulator-build:
+    name: MyTreef iOS Simulator Build
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      flutter: stable
+      xcode: latest
+      vars:
+        API_BASE_URL: "https://syntax-remaining-adjusted-rfc.trycloudflare.com"
+    scripts:
+      - name: Get Flutter dependencies
+        script: |
+          flutter pub get
+      - name: Build iOS Simulator app (unsigned .app)
+        script: |
+          flutter build ios --simulator --debug \
+            --dart-define=API_BASE_URL="$API_BASE_URL"
+      - name: Package Runner.app.zip for browser simulators
+        script: |
+          cd build/ios/iphonesimulator
+          zip -r Runner.app.zip Runner.app
+    artifacts:
+      - build/ios/iphonesimulator/Runner.app.zip
