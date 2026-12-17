@@ -6,8 +6,11 @@ import 'package:http/http.dart' as http;
 import '../models/hotel.dart';
 
 class HotelApiService {
-  // Address used by the Android emulator to reach the host computer.
-  static const String baseUrl = 'http://10.0.2.2:8000';
+  // Defaults to the Android emulator host alias; override with --dart-define=API_BASE_URL=... for iOS/cloud builds.
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.2.2:8000',
+  );
 
   // Fetch all hotels, with optional search, filter and sorting.
   Future<List<Hotel>> getHotels({
